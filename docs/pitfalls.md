@@ -239,7 +239,7 @@ forever.
 ```ini
 ExecStartPre=/usr/local/bin/ap-prep.sh
 ExecStartPre=/usr/local/bin/ap-gen.sh
-ExecStart=/usr/sbin/hostapd /etc/hostapd/ap.conf
+ExecStart=/usr/sbin/hostapd /etc/hostapd/ap.gen.conf
 ```
 
 Verify without rebooting:

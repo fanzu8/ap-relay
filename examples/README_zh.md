@@ -93,7 +93,7 @@ sudo mihomo-apply.sh
 - provider 是 `type: http`，首次启动时 mihomo 会自己按 `SUB_URL` 下载节点到
   `path`，不需要手工放 `providers/*.yaml`。
 - `SECRET` / `SUB_URL` 从 `/etc/ap-relay.local.conf` 注入；渲染出的
-  `/etc/mihomo/config.yaml` 会被强制设为 600。
+  `/etc/mihomo/config.gen.yaml` 会被强制设为 600。
 - 改完 `/etc/ap-relay.conf` 后重新执行 `mihomo-apply.sh` 即可，不要手改生成物。
 
 geo 数据放本地，避免首次启动时联网拉取（`geo-auto-update` 也需要目录里先有一个 geo 文件）：
@@ -119,8 +119,8 @@ sudo cp -r /tmp/zash/dist/* /etc/mihomo/ui/
 
 ```sh
 # 渲染模板：${AP_IF} / ${TUN_DEV} / 端口占位符会自动替换
-sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.nft
-sudo nft -c -f /etc/nftables.d/51_hotspot.nft     # 语法检查
+sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.gen.nft
+sudo nft -c -f /etc/nftables.d/51_hotspot.gen.nft     # 语法检查
 sudo systemctl restart nftables
 ```
 
@@ -153,7 +153,7 @@ curl -x 127.0.0.1:$GLOBAL_PORT -o /dev/null -w '%{http_code}\n' https://www.exam
 # 出口 IP：访问任意“查询我的 IP”网站，应显示节点所在地
 
 # 订阅：确认是 HTTP provider，节点已下载
-sudo mihomo-refresh.sh
+sudo mihomo-ctl.sh refresh
 
 # 一键体检
 sudo ap-diag.sh

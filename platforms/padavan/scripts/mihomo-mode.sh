@@ -9,14 +9,14 @@
 # 模式记在 RWFS 的 mode 文件里，重启后沿用。
 # 切换会重启 mihomo，全屋断几秒到十几秒，属于预期行为。
 #
-# 一致性：config.yaml 的 tun.enable 由渲染产生，
+# 一致性：config.gen.yaml 的 tun.enable 由渲染产生，
 # 所以除了改当前配置，还要把平台变量里的 TUN_ENABLE 同步改掉，
 # 否则下一次 mihomo-apply.sh 会把模式改回去。
 # ===========================================================================
 here=$(dirname "$0")
 . "$here/mihomo-env.sh"
 
-CONF="$MIHOMO_CONF/config.yaml"
+CONF="$MIHOMO_CONF/config.gen.yaml"
 
 # 只改 tun: 块里的 enable，不碰 dns / sniffer 等其他同名字段。
 set_tun_enable() {

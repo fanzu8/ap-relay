@@ -10,7 +10,7 @@ Type=simple
 # 先建 AP 接口，再渲染配置，最后起 hostapd
 ExecStartPre=/usr/local/bin/ap-prep.sh
 ExecStartPre=/usr/local/bin/ap-gen.sh
-ExecStart=/usr/sbin/hostapd /etc/hostapd/ap.conf
+ExecStart=/usr/sbin/hostapd /etc/hostapd/ap.gen.conf
 Restart=always
 RestartSec=3
 

@@ -51,13 +51,14 @@ have() {
 # ---------------------------------------------------------------------------
 
 # 输出线上配置文件路径；找不到时返回 1（调用方负责报错）。
-# 手机上就是 /etc/mihomo/config.yaml；
+# 文件名带 .gen：渲染生成物，永远不要手改，改了下次 apply 就丢。
+# 手机上就是 /etc/mihomo/config.gen.yaml；
 # 路由器上 /etc/mihomo 是软链，但开机早期软链可能还没建，所以回退到持久分区。
 mihomo_conf_file() {
-	if [ -f /etc/mihomo/config.yaml ]; then
-		printf '%s\n' /etc/mihomo/config.yaml
-	elif [ -f /media/mtd_rwfs/mihomo/config.yaml ]; then
-		printf '%s\n' /media/mtd_rwfs/mihomo/config.yaml
+	if [ -f /etc/mihomo/config.gen.yaml ]; then
+		printf '%s\n' /etc/mihomo/config.gen.yaml
+	elif [ -f /media/mtd_rwfs/mihomo/config.gen.yaml ]; then
+		printf '%s\n' /media/mtd_rwfs/mihomo/config.gen.yaml
 	else
 		return 1
 	fi
@@ -79,6 +80,12 @@ mihomo_bin() {
 		fi
 	done
 	return 1
+}
+
+# 从二进制的 -v 输出里取版本号（"Mihomo Meta v1.19.33 ..." 的第 3 个字段）。
+# 只有一行输出；跑不起来 / 取不到时输出空串，由调用方判断。
+mihomo_bin_version() {
+	"$1" -v 2>/dev/null | head -1 | awk '{print $3}'
 }
 
 # 从配置里取 secret。只输出值，不打印内容、不写日志。

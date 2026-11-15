@@ -13,7 +13,7 @@ here=$(dirname "$0")
 . "$here/mihomo-env.sh"
 
 # 临时端口范围每次开机都会还原，所以启动时补一遍（幂等）。
-[ -x "$here/mihomo-sysctl.sh" ] && "$here/mihomo-sysctl.sh"
+padavan_set_port_range || :
 
 # ---- 同一时刻只允许一个启动流程；并发的直接退出，由第一个负责 ----
 LOCK=/tmp/mihomo-start.lock

@@ -10,7 +10,7 @@
 
 **现象**：以为更新订阅会把 DNS、分组、规则一起带过来。
 
-**原因**：本方案用 `proxy-providers` 只吃订阅里的 `proxies:` 段。`dns`、`hosts`、`sniffer`、`tun`、`proxy-groups`、`rules`（5000+ 条）都是手写在 `config.yaml` 里的。
+**原因**：本方案用 `proxy-providers` 只吃订阅里的 `proxies:` 段。`dns`、`hosts`、`sniffer`、`tun`、`proxy-groups`、`rules`（5000+ 条）都是手写在 `config.gen.yaml` 里的。
 
 **结论**
 
@@ -21,7 +21,7 @@
 自查：
 
 ```sh
-grep -c '^proxy-providers' config.yaml    # 订阅里通常没有这一段
+grep -c '^proxy-providers' config.gen.yaml    # 订阅里通常没有这一段
 grep -c '^  - ' providers/juzi.yaml       # 节点数（本项目是 48，排除后 44）
 ```
 
@@ -162,7 +162,7 @@ proxy-providers:
 - 订阅返回的是**整份 config**（含 groups/rules），provider 解析时只取 `proxies`，实测没问题（48 条解析、排除后 44 条）。
 - 是否带 `&meta=1` 实测返回内容相同（只差几百字节），统一去掉。
 - 首次下载前若 `path` 已有旧文件，mihomo 会先用旧文件，再按文件 mtime + `interval` 决定何时拉新的。
-- 想立刻拉一次：`mihomo-refresh.sh`，或
+- 想立刻拉一次：`mihomo-ctl.sh refresh`，或
   `curl -X PUT -H "Authorization: Bearer <secret>" http://127.0.0.1:7070/providers/proxies/juzi`
   （HTTP provider 会重新下载，返回 204；失败返回 503 + JSON）。
 
@@ -170,7 +170,7 @@ proxy-providers:
 
 ## 8. 热重载能换 provider 类型，但换不了 geo 定时器
 
-- `PUT /configs?force=true`（body `{"path":"/etc/mihomo/config.yaml"}`）返回 204 后，provider 的 `vehicleType` 立刻从 `File` 变成 `HTTP`，**进程不用重启**。
+- `PUT /configs?force=true`（body `{"path":"/etc/mihomo/config.gen.yaml"}`）返回 204 后，provider 的 `vehicleType` 立刻从 `File` 变成 `HTTP`，**进程不用重启**。
 - 但 geo 的定时器是在 **进程启动时** 用 `geo-update-interval` 注册的（`main.go` 里 `RegisterGeoUpdater()`），改这个数字**必须重启**进程才生效。
 
 验证 vehicleType：
@@ -257,14 +257,14 @@ curl -X GET -H "Authorization: Bearer <secret>" \
 
    ```sh
    mkdir -p /tmp/mtx/providers
-   cp /tmp/new-config.yaml /tmp/mtx/config.yaml
+   cp /tmp/new-config.yaml /tmp/mtx/config.gen.yaml
    cp /media/mtd_rwfs/mihomo/providers/*.yaml /tmp/mtx/providers/
    cp /media/mtd_rwfs/mihomo/geoip.metadb /tmp/mtx/
-   /media/mtd_rwfs/mihomo/mihomo -t -d /tmp/mtx -f /tmp/mtx/config.yaml
+   /media/mtd_rwfs/mihomo/mihomo -t -d /tmp/mtx -f /tmp/mtx/config.gen.yaml
    ```
 
-4. `mv` 覆盖 `config.yaml`（同分区、原子）。
-5. 优先热重载：`mihomo-reload.sh` 或 `PUT /configs?force=true`；涉及 provider 类型 / geo 间隔这类**启动时固化**的配置才重启。
+4. `mv` 覆盖 `config.gen.yaml`（同分区、原子）。
+5. 优先热重载：`mihomo-ctl.sh reload` 或 `PUT /configs?force=true`；涉及 provider 类型 / geo 间隔这类**启动时固化**的配置才重启。
 6. 重启后核对：`pidof mihomo`、4 个端口、`iptables -t nat -S PREROUTING | grep MIHOMO`、以及经 1008 实际访问一次。
 
 ---
@@ -326,7 +326,7 @@ external-controller 只监听 `127.0.0.1:7070` 时，从 Mac 上排障用隧道�
 
 ```sh
 ssh -f -N -L 17070:127.0.0.1:7070 admin@192.168.2.1
-S=$(ssh admin@192.168.2.1 "awk -F': ' '/^secret:/{print \$2; exit}' /etc/mihomo/config.yaml | tr -d \"'\"")
+S=$(ssh admin@192.168.2.1 "awk -F': ' '/^secret:/{print \$2; exit}' /etc/mihomo/config.gen.yaml | tr -d \"'\"")
 ```
 
 | 动作 | 请求 |
@@ -336,7 +336,7 @@ S=$(ssh admin@192.168.2.1 "awk -F': ' '/^secret:/{print \$2; exit}' /etc/mihomo/
 | 触发测速 | `GET /providers/proxies/<name>/healthcheck` → 204 |
 | 分组当前选中 | `GET /proxies` |
 | 活动连接（看实际拨到哪个 IP） | `GET /connections` |
-| 热重载配置 | `PUT /configs?force=true`，body `{"path":"/etc/mihomo/config.yaml"}` |
+| 热重载配置 | `PUT /configs?force=true`，body `{"path":"/etc/mihomo/config.gen.yaml"}` |
 
 小细节：`PUT /providers/proxies/<name>/healthcheck` 会 404，测速是 **GET**。
 

@@ -55,11 +55,9 @@
 | `ap-render.sh` | manual | Renders `${...}` placeholders in nft and other templates from `/etc/ap-relay.conf` |
 | `mihomo-vars.sh` | sourced by other scripts | Config layer: loads platform variables + `.local.conf`, provides defaults only |
 | `mihomo-lib.sh` | sourced by other scripts | Capability layer: config/binary lookup, secret, restart, port waiting, REST API |
-| `mihomo-render.sh` | manual / `mihomo-apply.sh` | Renders the mihomo template; rejects unknown placeholders and forces 600 |
-| `mihomo-verify.sh` | manual / `mihomo-apply.sh` | Structural checks + `mihomo -t` |
+| `mihomo-config.sh` | manual / `mihomo-apply.sh` | `render`: template → config (rejects unknown placeholders, forces 600); `verify`: structural checks + `mihomo -t` |
 | `mihomo-apply.sh` | manual | Render → verify → backup → replace → restart → wait for ports, rollback on failure |
-| `mihomo-refresh.sh` | manual / optional cron | Refreshes one provider immediately |
-| `mihomo-reload.sh` | manual | Validates then hot-reloads (`-f` falls back to restart) |
+| `mihomo-ctl.sh` | manual / optional cron | `reload`: validate then hot-reload (`-f` falls back to restart); `refresh`: re-download one provider now |
 | `ap-mode.sh` | manual | Switches `24g` / `5g`, polling until the AP is really up |
 | `ap-fw.sh` | `ap-firewall` | Enables forwarding + NAT + AP input + iptables `FORWARD` allows (nft first, iptables fallback) |
 | `ap-tun-route.sh` | mihomo `ExecStartPost` | Adds `ip rule` / table `$TABLE_ID` / `rp_filter=0` / TUN input allow |
@@ -76,19 +74,19 @@ config      mihomo-vars.sh        variables + defaults (pure data)
    │
 capability  mihomo-lib.sh         paths/ports/secret/API (pure functions)
    │
-transform   mihomo-render.sh      template → config (atomic, mode 600)
-            mihomo-verify.sh      config → pass/fail (read-only)
+transform   mihomo-config.sh      render: template → config (atomic, mode 600)
+                                  verify: config → pass/fail (read-only)
    │
 orchestration mihomo-apply.sh     render→verify→backup→swap→restart→wait→rollback
-              mihomo-reload.sh    verify → hot reload
-              mihomo-refresh.sh   refresh one provider now
+              mihomo-ctl.sh       reload: verify → hot reload
+                                  refresh: refresh one provider now
 ```
 
 Platform differences do not leak into the command scripts: the phone uses a
 variable file plus systemd; the router uses a variable file plus
 `platforms/padavan/scripts/mihomo-env.sh` (paths, ports, PID/log locations,
 iptables chain names). Porting to a new device only means adding those two
-platform pieces; render/verify/orchestration are reused unchanged.
+platform pieces; the config pipeline and orchestration are reused unchanged.
 
 ## Addresses and ports
 

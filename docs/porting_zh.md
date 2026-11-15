@@ -36,7 +36,7 @@ systemctl is-active firewalld ufw nftables
 
 | 发行版 | 常见情况 | 怎么接 |
 |---|---|---|
-| Alpine / postmarketOS | `nftables` + `/etc/nftables.d/*.nft` | 直接放 `51_hotspot.nft` |
+| Alpine / postmarketOS | `nftables` + `/etc/nftables.d/*.nft` | 直接放 `51_hotspot.gen.nft` |
 | Debian / Ubuntu | `ufw` 或裸 `nftables` | 用 `ufw route allow` / 在 `/etc/nftables.conf` 里 include，**不要**和 ufw 抢 `inet filter` |
 | RHEL / Fedora | `firewalld` | `firewall-cmd --add-masquerade --add-forward`，不要套用 nft 模板 |
 | Arch | 裸 `nftables` 或 iptables | 二选一，保持一致 |
@@ -75,7 +75,7 @@ mihomo / nft 模板里的占位符不再需要手工改：
 
 ```sh
 # nft 仍由 ap-render.sh 渲染
-sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.nft
+sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.gen.nft
 
 # mihomo 用专用渲染脚本（会校验未定义占位符、强制 600、先写 .new 再原子替换）
 sudo mihomo-apply.sh --dry-run     # 预览
@@ -149,7 +149,7 @@ unmanaged-devices=interface-name:<AP_IF>
 - [ ] `/etc/ap-relay.conf` 的接口名、网段与实际一致
 - [ ] mihomo 的 `tun.device` / `dns.listen` 与配置一致
 - [ ] nft 模板已用 `ap-render.sh` 渲染
-- [ ] mihomo 已用 `mihomo-apply.sh` 渲染，`mihomo-verify.sh` 通过
+- [ ] mihomo 已用 `mihomo-apply.sh` 渲染，`mihomo-config.sh verify` 通过
 - [ ] 面板 secret、订阅地址已写入 `/etc/ap-relay.local.conf`（600）
 - [ ] `ap-diag.sh` 全绿
 

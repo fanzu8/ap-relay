@@ -10,7 +10,14 @@
 #   3. 私有配置（* .local.conf，只放 SECRET / SUB_URL）
 #
 # 用法（被其它脚本 source，不要直接执行）：
-#   . mihomo-vars.sh [平台配置] [私有配置]
+#   MIHOMO_PLATFORM_CONF=/path/platform.conf \
+#   MIHOMO_LOCAL_CONF=/path/private.conf \
+#       . mihomo-vars.sh
+#
+# 为什么不用 `. mihomo-vars.sh <平台配置> <私有配置>`：
+#   dash 的 `.` 会忽略额外参数，此时被载入文件里的 $1 其实是调用方的
+#   $1（例如模板路径），会把模板误当成平台配置去 source。
+#   环境变量在 busybox ash / bash / dash 下行为一致。
 #
 # 平台配置省略时按固定路径探测；私有配置默认跟随平台配置的后缀：
 #   手机   : /etc/ap-relay.conf        → /etc/ap-relay.local.conf
@@ -26,10 +33,9 @@
 # ===========================================================================
 
 # ---- 1. 平台配置 -----------------------------------------------------------
-# 用 MIHOMO_PLATFORM_CONF 记住最终选了哪个文件：
-#   - 能力层（mihomo-lib.sh）靠它判断当前是手机还是路由器；
-#   - 出错时也方便打印「到底读的是哪份配置」。
-MIHOMO_PLATFORM_CONF=${1:-}
+# 调用方可用 MIHOMO_PLATFORM_CONF 预置；为空时按固定路径探测。
+# 最终值记住，方便出错时打印「到底读的是哪份配置」。
+MIHOMO_PLATFORM_CONF=${MIHOMO_PLATFORM_CONF:-}
 if [ -z "$MIHOMO_PLATFORM_CONF" ]; then
 	if [ -r /etc/ap-relay.conf ]; then
 		MIHOMO_PLATFORM_CONF=/etc/ap-relay.conf
@@ -43,7 +49,7 @@ fi
 
 # ---- 2. 私有配置（凭据） ---------------------------------------------------
 # 只在用户没有显式指定时，才根据平台配置的位置推断默认路径。
-MIHOMO_LOCAL_CONF=${2:-}
+MIHOMO_LOCAL_CONF=${MIHOMO_LOCAL_CONF:-}
 if [ -z "$MIHOMO_LOCAL_CONF" ]; then
 	case "$MIHOMO_PLATFORM_CONF" in
 		*/ap-relay.conf)   MIHOMO_LOCAL_CONF=/etc/ap-relay.local.conf ;;

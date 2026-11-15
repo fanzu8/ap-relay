@@ -100,7 +100,7 @@ Notes:
 - The provider is `type: http`: on first start mihomo downloads the nodes from
   `SUB_URL` into `path`, so you do not place `providers/*.yaml` by hand.
 - `SECRET` / `SUB_URL` come from `/etc/ap-relay.local.conf`; the rendered
-  `/etc/mihomo/config.yaml` is forced to mode 600.
+  `/etc/mihomo/config.gen.yaml` is forced to mode 600.
 - After editing `/etc/ap-relay.conf`, rerun `mihomo-apply.sh`. Do not edit the
   generated file.
 
@@ -128,8 +128,8 @@ sudo cp -r /tmp/zash/dist/* /etc/mihomo/ui/
 
 ```sh
 # Render the template: ${AP_IF} / ${TUN_DEV} / port placeholders are substituted
-sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.nft
-sudo nft -c -f /etc/nftables.d/51_hotspot.nft     # syntax check
+sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.gen.nft
+sudo nft -c -f /etc/nftables.d/51_hotspot.gen.nft     # syntax check
 sudo systemctl restart nftables
 ```
 
@@ -160,7 +160,7 @@ curl -x 127.0.0.1:$GLOBAL_PORT -o /dev/null -w '%{http_code}\n' https://www.exam
 # egress IP: visit any "what is my IP" site; it should show the node's location
 
 # subscription: confirm it is an HTTP provider and nodes are downloaded
-sudo mihomo-refresh.sh
+sudo mihomo-ctl.sh refresh
 
 # one-shot health check
 sudo ap-diag.sh

@@ -213,7 +213,7 @@ sudo modprobe -r ath10k_snoc && sudo modprobe ath10k_snoc
 ```ini
 ExecStartPre=/usr/local/bin/ap-prep.sh
 ExecStartPre=/usr/local/bin/ap-gen.sh
-ExecStart=/usr/sbin/hostapd /etc/hostapd/ap.conf
+ExecStart=/usr/sbin/hostapd /etc/hostapd/ap.gen.conf
 ```
 
 验证（不用重启）：

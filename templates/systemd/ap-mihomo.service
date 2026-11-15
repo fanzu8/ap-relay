@@ -8,7 +8,7 @@ Before=ap-firewall.service
 # ExecStartPost 加策略路由，ExecStopPost 撤销 —— 停止时流量回落内核转发，不会断网
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/mihomo -d /etc/mihomo -f /etc/mihomo/config.yaml
+ExecStart=/usr/local/bin/mihomo -d /etc/mihomo -f /etc/mihomo/config.gen.yaml
 # TUN 出现后加策略路由；停止时撤掉（流量回落内核转发，不会断网）
 ExecStartPost=/usr/local/bin/ap-tun-route.sh
 ExecStopPost=/usr/local/bin/ap-tun-unroute.sh

@@ -123,6 +123,26 @@ padavan_save_flash() {
 	/sbin/mtd_storage.sh save >/dev/null 2>&1
 }
 
+# 临时端口范围（幂等；原 mihomo-sysctl.sh，由 start 每次调用）。
+# Padavan 默认 1024-65535，把 mihomo 的监听端口（1008/1009/7070/1053）
+# 也圈在里面，理论上可能与 NAT 出去的连接抢同一个端口。
+# 改成 32768-60999（主流 Linux 默认值）后，监听端口全部落在范围外。
+padavan_set_port_range() {
+	_want='32768 60999'
+	_cur=$(awk '{print $1" "$2}' /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null)
+	[ "$_cur" = "$_want" ] && return 0
+
+	printf '%s\n' "$_want" > /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null
+	_new=$(awk '{print $1" "$2}' /proc/sys/net/ipv4/ip_local_port_range 2>/dev/null)
+
+	if [ "$_new" = "$_want" ]; then
+		padavan_log "临时端口范围 $_cur -> $_new"
+		return 0
+	fi
+	padavan_log "临时端口范围设置失败（当前 ${_new:-读不到}）"
+	return 1
+}
+
 # 日志轮转（copytruncate 语义）。
 #
 # mihomo 的 stdout 是 `>>` 打开的，fd 带 O_APPEND，所以不能用 mv：

@@ -56,11 +56,9 @@
 | `ap-render.sh` | 手动 | 用 `/etc/ap-relay.conf` 渲染 nft 等模板里的 `${...}` 占位符 |
 | `mihomo-vars.sh` | 被其它脚本 source | 配置层：载入平台变量 + `.local.conf`，只补默认值 |
 | `mihomo-lib.sh` | 被其它脚本 source | 能力层：定位配置/二进制、读 secret、重启、等端口、调用 REST API |
-| `mihomo-render.sh` | 手动 / `mihomo-apply.sh` | 渲染 mihomo 模板，拒绝未定义占位符，输出强制 600 |
-| `mihomo-verify.sh` | 手动 / `mihomo-apply.sh` | 结构自检 + `mihomo -t` |
+| `mihomo-config.sh` | 手动 / `mihomo-apply.sh` | `render`：渲染 mihomo 模板，拒绝未定义占位符，输出强制 600；`verify`：结构自检 + `mihomo -t` |
 | `mihomo-apply.sh` | 手动 | 渲染 → 校验 → 备份 → 替换 → 重启 → 等端口，失败回滚 |
-| `mihomo-refresh.sh` | 手动 / 定时可选 | 立刻刷新一个 provider |
-| `mihomo-reload.sh` | 手动 | 校验后热重载配置（`-f` 回退重启） |
+| `mihomo-ctl.sh` | 手动 / 定时可选 | `reload`：校验后热重载（`-f` 回退重启）；`refresh`：立刻刷新一个 provider |
 | `ap-fw.sh` | `ap-firewall` | 开转发 + NAT + 放行 AP 入站 + 放行 iptables `FORWARD`（优先 nft，回退 iptables） |
 | `ap-tun-route.sh` | mihomo `ExecStartPost` | 加 `ip rule` / table `$TABLE_ID` / `rp_filter=0` / 放行 TUN 入站 |
 | `ap-tun-unroute.sh` | mihomo `ExecStopPost` | 撤规则（流量回落内核转发） |
@@ -76,17 +74,17 @@
    │
 能力层  mihomo-lib.sh         路径/端口/secret/API（纯函数，不读配置）
    │
-转换层  mihomo-render.sh      模板 → 配置（原子替换、600）
-        mihomo-verify.sh      配置 → 通过/失败（只读）
+转换层  mihomo-config.sh      render：模板 → 配置（原子替换、600）
+                              verify：配置 → 通过/失败（只读）
    │
 编排层  mihomo-apply.sh       渲染→校验→备份→替换→重启→等端口→回滚
-        mihomo-reload.sh      校验→热重载
-        mihomo-refresh.sh     立刻刷新 provider
+        mihomo-ctl.sh         reload：校验→热重载
+                              refresh：立刻刷新 provider
 ```
 
 平台差异不在命令脚本里：手机是变量文件 + systemd，路由器是变量文件 +
 `platforms/padavan/scripts/mihomo-env.sh`（路径、端口、PID/日志、链名）。
-这样新增设备时只需要补“变量文件 + 环境层 + 启动方式”，渲染、校验、编排完全复用。
+这样新增设备时只需要补“变量文件 + 环境层 + 启动方式”，配置管线、编排完全复用。
 
 ## 地址与端口
 

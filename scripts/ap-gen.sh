@@ -1,5 +1,5 @@
 #!/bin/sh
-# 由 /etc/ap-hotspot.conf 渲染 /etc/hostapd/ap.conf。
+# 由 /etc/ap-hotspot.conf 渲染 /etc/hostapd/ap.gen.conf。
 #
 # 设计：唯一配置源是 ap-hotspot.conf，生成物永远不要手改。
 # 幂等性：每次全量重写，结果只取决于输入配置。
@@ -7,7 +7,9 @@ set -eu
 . "$(dirname "$0")/lib.sh"
 . /etc/ap-hotspot.conf
 
-OUT=/etc/hostapd/ap.conf
+# .gen = generated（生成物）。改名是为了让人一眼知道：
+# ap.gen.conf 是 ap-gen.sh 每次重启服务时全量重写的，手改必丢。
+OUT=/etc/hostapd/ap.gen.conf
 TMP=$(mktemp)
 # 任何退出路径都清理临时文件（set -e 下尤其重要）
 trap 'rm -f "$TMP"' EXIT INT TERM

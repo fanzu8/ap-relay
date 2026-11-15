@@ -2,7 +2,7 @@
 # ap-relay —— mihomo 配置模板（路由器和手机共用同一份）
 #
 # 不要直接改生成物：改这个模板，然后用
-#     mihomo-render.sh templates/mihomo.config.yaml /etc/mihomo/config.yaml
+#     mihomo-config.sh render templates/mihomo.config.yaml /etc/mihomo/config.gen.yaml
 # 渲染。模板里的 ${...} 占位符由 mihomo-vars.sh 与平台配置
 # （ap-relay.conf / mihomo.conf）提供，SECRET / SUB_URL 放在本机私有配置里，
 # 仓库和模板里都不含 token。

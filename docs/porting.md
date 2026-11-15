@@ -36,7 +36,7 @@ systemctl is-active firewalld ufw nftables
 
 | Distro | Typical setup | How to integrate |
 |---|---|---|
-| Alpine / postmarketOS | `nftables` + `/etc/nftables.d/*.nft` | Drop in the rendered `51_hotspot.nft` |
+| Alpine / postmarketOS | `nftables` + `/etc/nftables.d/*.nft` | Drop in the rendered `51_hotspot.gen.nft` |
 | Debian / Ubuntu | `ufw` or plain `nftables` | Use `ufw route allow` / include it in `/etc/nftables.conf`; **do not** fight ufw over `inet filter` |
 | RHEL / Fedora | `firewalld` | `firewall-cmd --add-masquerade --add-forward`; do not use the nft template |
 | Arch | plain `nftables` or iptables | Pick one and stay consistent |
@@ -76,7 +76,7 @@ The mihomo / nft template placeholders no longer need to be edited by hand:
 
 ```sh
 # nft is still rendered by ap-render.sh
-sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.nft
+sudo ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.gen.nft
 
 # mihomo uses a dedicated renderer (rejects unknown placeholders, forces mode 600,
 # writes .new then atomically replaces)
@@ -155,7 +155,7 @@ stability.
 - [ ] Interface names and subnet in `/etc/ap-relay.conf` match reality
 - [ ] mihomo `tun.device` / `dns.listen` match the config
 - [ ] nft template rendered with `ap-render.sh`
-- [ ] mihomo rendered with `mihomo-apply.sh`; `mihomo-verify.sh` passes
+- [ ] mihomo rendered with `mihomo-apply.sh`; `mihomo-config.sh verify` passes
 - [ ] Dashboard secret and subscription URL stored in `/etc/ap-relay.local.conf` (600)
 - [ ] `ap-diag.sh` reports no failures
 

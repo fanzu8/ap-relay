@@ -70,7 +70,6 @@ if [ -f /etc/storage/ssh/authorized_keys ]; then
     ln -sf /etc/storage/ssh/authorized_keys /home/root/.ssh/authorized_keys
 fi
 
-/etc/storage/mihomo-sysctl.sh
-
 # mihomo 透明代理（RWFS 持久分区，存在 enabled 文件才自启）
+# 内核参数（临时端口范围）由 mihomo-start.sh 内部设置，这里不再单独调用。
 /etc/storage/mihomo-start.sh &

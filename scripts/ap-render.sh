@@ -5,12 +5,10 @@
 #   ap-render.sh <模板文件> <输出文件>
 #
 # 例：
-#   ap-render.sh templates/mihomo.config.yaml /etc/mihomo/config.yaml
-#   ap-render.sh templates/51_hotspot.nft     /etc/nftables.d/51_hotspot.nft
+#   ap-render.sh templates/51_hotspot.nft     /etc/nftables.d/51_hotspot.gen.nft
 #
 # 只替换下面列出的变量；模板里其它内容原样保留。
-# 注意：输出文件会被整体覆盖。对 /etc/mihomo/config.yaml 这类文件，
-# 建议先编辑模板或备份，再重新渲染。
+# 注意：输出文件会被整体覆盖，生成物一律带 .gen 标记（勿手改）。
 set -eu
 . "$(dirname "$0")/lib.sh"
 

@@ -4,10 +4,10 @@
 #
 # ★ 本文件是模板：${...} 占位符必须先用 scripts/ap-render.sh 渲染。
 #   直接复制会得到无效规则。例：
-#     ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.nft
+#     ap-render.sh templates/51_hotspot.nft /etc/nftables.d/51_hotspot.gen.nft
 #
-# 放到发行版对应的位置：
-#   Alpine / postmarketOS : /etc/nftables.d/51_hotspot.nft
+# 放到发行版对应的位置（.gen = 生成物，不要手改）：
+#   Alpine / postmarketOS : /etc/nftables.d/51_hotspot.gen.nft
 #   Debian / Ubuntu       : 自行 include 到 /etc/nftables.conf（不要和 ufw 抢）
 #   RHEL / Fedora         : 不要用本文件，改用 firewalld（见 docs/porting.md）
 # ---------------------------------------------------------------------------

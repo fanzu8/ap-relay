@@ -47,7 +47,7 @@ n=0
 while [ "$n" -lt 3 ]; do
 	n=$((n + 1))
 
-	"$bin" -d "$conf" -f "$conf/config.yaml" >> "$MIHOMO_LOG" 2>&1 &
+	"$bin" -d "$conf" -f "$conf/config.gen.yaml" >> "$MIHOMO_LOG" 2>&1 &
 	child=$!
 
 	# 后台日志轮转：每 30 秒看一眼大小，超过 3 MB 就 copytruncate。

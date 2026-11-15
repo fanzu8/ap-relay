@@ -75,7 +75,7 @@
 
 ```
 ap-relay/
-├── scripts/            # AP 脚本 + mihomo 配置/能力/渲染/校验/编排分层（装到 /usr/local/bin）
+├── scripts/            # AP 脚本 + mihomo 配置/能力/转换/编排分层（装到 /usr/local/bin）
 ├── templates/          # 配置模板（全局变量 / 热点 / mihomo / nft / systemd）
 ├── platforms/
 │   └── padavan/        # MI-R3G 路由器运行时脚本、钩子、变量（原 mihomo-padavan）
@@ -98,14 +98,18 @@ ap-relay/
 `scripts/mihomo-*.sh`；平台差异只在变量文件里（手机 `/etc/ap-relay.conf`，
 路由器 `/etc/storage/mihomo.conf`）。
 
-共用脚本按职责分层，一个文件只做一件事：
+共用脚本按职责分层，每条子命令只做一件事：
 
 | 层 | 文件 | 职责 |
 |---|---|---|
 | 配置层 | `mihomo-vars.sh` | 载入平台/私有变量并补默认值；只有数据，没有逻辑 |
 | 能力层 | `mihomo-lib.sh` | 定位配置/二进制、读 `secret`、重启、等端口、调用 REST API |
-| 纯转换层 | `mihomo-render.sh`、`mihomo-verify.sh` | 模板 → 配置、配置 → 通过/失败；不碰线上状态 |
-| 编排层 | `mihomo-apply.sh`、`mihomo-reload.sh`、`mihomo-refresh.sh` | 组合上面各层；只有这三个会操作运行中的实例 |
+| 纯转换层 | `mihomo-config.sh`（`render` / `verify`） | 模板 → 配置、配置 → 通过/失败；不碰线上状态 |
+| 编排层 | `mihomo-apply.sh`（配置 / `kernel` 换内核 / `rollback`）、`mihomo-ctl.sh`（`reload` / `refresh`） | 组合上面各层；只有这两个会操作运行中的实例 |
+
+所有渲染生成物的文件名都带 `.gen`（`config.gen.yaml`、`ap.gen.conf`、
+`51_hotspot.gen.nft`）。`.gen` 文件每次渲染都会被整体重写，不要手改——
+改模板或 `/etc/…` 变量文件后重新渲染即可。
 
 Padavan 另有一层平台环境 `platforms/padavan/scripts/mihomo-env.sh`
 （路径、端口、PID/日志位置、iptables 链名），平台脚本不再各自重抄这些常量。
@@ -126,7 +130,7 @@ Padavan 另有一层平台环境 `platforms/padavan/scripts/mihomo-env.sh`
 > `HTTP_PORT` / `HTTP_ALT_START` / `HTTP_ALT_END` / `TLS_PORT` / `TLS_ALT_PORT`。
 > 默认值是实机验证过的一套：`1008`（mixed）、`7070`（面板/API）、
 > `1053`（mihomo DNS，避开上游可能劫持的 53）。mihomo 配置由
-> `mihomo-render.sh` 从 `templates/mihomo.config.yaml` 渲染，不再用 `ap-render.sh`
+> `mihomo-config.sh render` 从 `templates/mihomo.config.yaml` 渲染，不再用 `ap-render.sh`
 > 直接替换（渲染脚本会校验未定义占位符并强制 600 权限）。
 
 ## 设计要点
@@ -145,8 +149,44 @@ Padavan 另有一层平台环境 `platforms/padavan/scripts/mihomo-env.sh`
   前提是部署目录里至少已有一个 geo 文件（如 `geoip.metadb`），否则定时器不会注册。
 - `SUB_URL` 与 `SECRET` 只写在设备本机：手机 `/etc/ap-relay.local.conf`，
   路由器 `/etc/storage/mihomo.local.conf`（权限 600）。仓库、模板、平台变量文件里都没有真实值。
-- 想立刻拉一次订阅：`mihomo-refresh.sh`；只改规则/分组：`mihomo-reload.sh`；
+- 想立刻拉一次订阅：`mihomo-ctl.sh refresh`；只改规则/分组：`mihomo-ctl.sh reload`；
   改了变量或启用项：`mihomo-apply.sh`（会重启并等待端口）。
+
+## 升级内核
+
+下载 / 解压 / upx 都在电脑上做，设备端一条命令换内核 —— apply 的
+`kernel` 子命令，与换配置共用「校验 → 替换 → 重启 → 等端口」管线，
+失败自动回滚到旧版。
+
+电脑端准备（[releases](https://github.com/MetaCubeX/mihomo/releases)，`V` 换成实际版本号）：
+
+```sh
+# 手机（pmOS 是标准 Alpine 用户空间，用 linux-arm64，不要用 android-arm64-v8）
+curl -LO "https://github.com/MetaCubeX/mihomo/releases/download/$V/mihomo-linux-arm64-$V.gz"
+gzip -d "mihomo-linux-arm64-$V.gz"
+scp "mihomo-linux-arm64-$V" <手机>:/tmp/
+
+# 路由器（MT7621 的 1004Kc 无 FPU → 必须 softfloat；
+#         未压缩约 55MB，RWFS 放不下，upx 后约 10MB）
+curl -LO "https://github.com/MetaCubeX/mihomo/releases/download/$V/mihomo-linux-mipsle-softfloat-$V.gz"
+gzip -d "mihomo-linux-mipsle-softfloat-$V.gz"
+upx -o mihomo-mt7621 "mihomo-linux-mipsle-softfloat-$V"
+scp -i <key> mihomo-mt7621 <路由器>:/tmp/
+```
+
+设备端（先 dry-run 过三道闸门，再真换）：
+
+```sh
+sudo mihomo-apply.sh kernel --dry-run /tmp/<新内核>   # 闸门：-v / -t / 空间
+sudo mihomo-apply.sh kernel /tmp/<新内核>             # 真换，断流几秒
+sudo mihomo-apply.sh rollback                          # 观察期回退
+```
+
+- 三道闸门：新文件 `-v` 能跑（架构 / float 变体选错当场暴露）→ 用线上
+  `config.gen.yaml` 过 `-t`（跨版本兼容实测）→ 目标目录剩余空间够。
+- 旧内核留为 `<bin>.prev`（手机 `/usr/local/bin/mihomo.prev`、路由器
+  `/media/mtd_rwfs/mihomo/mihomo.prev`），稳定后可删。
+- 配置、订阅、geo 不受影响；geo 由内核自动更新，无需动作。
 
 ## 脚本幂等性
 

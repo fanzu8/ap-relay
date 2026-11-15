@@ -80,7 +80,7 @@ not bundled.
 
 ```
 ap-relay/
-├── scripts/            # AP scripts + mihomo config/capability/render/verify/apply layers
+├── scripts/            # AP scripts + mihomo config/capability/transform/orchestration layers
 ├── templates/          # config templates (global vars / hotspot / mihomo / nft / systemd)
 ├── platforms/
 │   └── padavan/        # MI-R3G router runtime scripts, hooks and variables (former mihomo-padavan)
@@ -103,14 +103,19 @@ The phone and the router share one `templates/mihomo.config.yaml` and one set of
 `scripts/mihomo-*.sh`; platform differences live only in the variable files
 (phone `/etc/ap-relay.conf`, router `/etc/storage/mihomo.conf`).
 
-The shared scripts are layered so each file has exactly one job:
+The shared scripts are layered so each command has exactly one job:
 
 | Layer | Files | Responsibility |
 |---|---|---|
 | Config | `mihomo-vars.sh` | Load platform/private variables, apply defaults. Data only, no logic. |
 | Capability | `mihomo-lib.sh` | Locate config/binary, read `secret`, restart, wait for ports, call the REST API. |
-| Pure transforms | `mihomo-render.sh`, `mihomo-verify.sh` | Template → config, and config → pass/fail. No writes to live config. |
-| Orchestration | `mihomo-apply.sh`, `mihomo-reload.sh`, `mihomo-refresh.sh` | Compose the layers; the only files that touch a running instance. |
+| Pure transforms | `mihomo-config.sh` (`render` / `verify`) | Template → config, and config → pass/fail. No writes to live config. |
+| Orchestration | `mihomo-apply.sh` (config / `kernel` core swap / `rollback`), `mihomo-ctl.sh` (`reload` / `refresh`) | Compose the layers; the only files that touch a running instance. |
+
+All rendered artifacts carry `.gen` in their name (`config.gen.yaml`,
+`ap.gen.conf`, `51_hotspot.gen.nft`). A `.gen` file is fully rewritten by the
+next render, so never hand-edit one — change the source (template or `/etc/…`
+variable file) and re-render.
 
 Padavan adds one platform layer, `platforms/padavan/scripts/mihomo-env.sh`
 (paths, ports, PID/log locations, iptables chain names), so its runtime scripts
@@ -133,7 +138,7 @@ verification commands.
 > `HTTP_PORT` / `HTTP_ALT_START` / `HTTP_ALT_END` / `TLS_PORT` / `TLS_ALT_PORT`.
 > Defaults are the validated set: `1008` (mixed), `7070` (controller), `1053`
 > (mihomo DNS, avoiding the upstream's possible 53 hijack). The mihomo config is
-> rendered by `mihomo-render.sh` from `templates/mihomo.config.yaml`; it rejects
+> rendered by `mihomo-config.sh render` from `templates/mihomo.config.yaml`; it rejects
 > undefined placeholders and forces mode 600.
 
 ## Subscription and geo auto-update
@@ -147,8 +152,47 @@ verification commands.
 - `SUB_URL` and `SECRET` live only on the device: phone
   `/etc/ap-relay.local.conf`, router `/etc/storage/mihomo.local.conf` (mode 600).
   The repo, templates and platform variable files contain no real values.
-- Refresh now: `mihomo-refresh.sh`; rules/groups only: `mihomo-reload.sh`;
+- Refresh now: `mihomo-ctl.sh refresh`; rules/groups only: `mihomo-ctl.sh reload`;
   variable or startup-only changes: `mihomo-apply.sh` (restarts and waits for ports).
+
+## Upgrading the core
+
+Download / gunzip / upx happen on the computer; the device swaps the core
+with one command — apply's `kernel` subcommand, riding the same
+"verify → swap → restart → wait for ports" pipeline as config changes,
+with automatic rollback to the old core on failure.
+
+Computer side ([releases](https://github.com/MetaCubeX/mihomo/releases), set `V` to the tag):
+
+```sh
+# Phone (pmOS is a plain Alpine userland: use linux-arm64,
+#        not android-arm64-v8)
+curl -LO "https://github.com/MetaCubeX/mihomo/releases/download/$V/mihomo-linux-arm64-$V.gz"
+gzip -d "mihomo-linux-arm64-$V.gz"
+scp "mihomo-linux-arm64-$V" <phone>:/tmp/
+
+# Router (MT7621's 1004Kc has no FPU → softfloat is mandatory;
+#         uncompressed is ~55MB and does not fit RWFS, upx brings it to ~10MB)
+curl -LO "https://github.com/MetaCubeX/mihomo/releases/download/$V/mihomo-linux-mipsle-softfloat-$V.gz"
+gzip -d "mihomo-linux-mipsle-softfloat-$V.gz"
+upx -o mihomo-mt7621 "mihomo-linux-mipsle-softfloat-$V"
+scp -i <key> mihomo-mt7621 <router>:/tmp/
+```
+
+Device side (dry-run the gates first, then the real swap):
+
+```sh
+sudo mihomo-apply.sh kernel --dry-run /tmp/<new-core>   # gates: -v / -t / space
+sudo mihomo-apply.sh kernel /tmp/<new-core>             # real swap, seconds of downtime
+sudo mihomo-apply.sh rollback                          # retreat during observation
+```
+
+- Three gates: the new file runs `-v` (wrong arch / float variant shows up
+  immediately) → passes `-t` against the live `config.gen.yaml` (cross-version
+  compatibility, tested) → enough free space in the target directory.
+- The old core is kept as `<bin>.prev` (`/usr/local/bin/mihomo.prev` on the
+  phone, `/media/mtd_rwfs/mihomo/mihomo.prev` on the router); delete once stable.
+- Config, subscription and geo files are untouched; geo updates itself.
 
 ## Design notes
 
