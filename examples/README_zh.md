@@ -96,6 +96,77 @@ sudo mihomo-apply.sh
   `/etc/mihomo/config.gen.yaml` 会被强制设为 600。
 - 改完 `/etc/ap-relay.conf` 后重新执行 `mihomo-apply.sh` 即可，不要手改生成物。
 
+### 多个订阅（可选）
+
+模板默认只有一个启用的 provider，第二个 provider 是注释状态。要加另一个机场：
+
+1. 把第二个订阅地址写进只有 root 能读的私有配置：
+
+   ```sh
+   sudo tee -a /etc/ap-relay.local.conf >/dev/null <<'EOF'
+   SUB_URL_2='https://example.com/link/CHANGE_ME_2?clash=1'
+   EOF
+   ```
+
+2. 取消已安装模板（`/usr/local/share/ap-relay/mihomo.config.yaml`）里
+   `# >>> optional second provider` 到 `# <<< optional second provider`
+   之间 provider 行的注释：只去掉 provider 行行首的 `#`，保留两行标记的注释。
+   示例块已经带 `proxy: DIRECT` 和
+   `additional-prefix`，所以第二个机场的节点能区分，拉订阅也不依赖第一个机场。
+   取消注释后确认：provider 名字前有两个空格，字段前有四个空格。名字来自
+   `PROVIDER_NAME_2`（默认 `provider_b`）；要改名就在 `/etc/ap-relay.conf`
+   里取消注释或直接设置。provider 名字建议只用 ASCII 字母/数字/`._-`。
+
+3. 模板里的混合组已经用：
+
+   ```yaml
+   include-all-providers: true
+   ```
+
+   所以新 provider 会自动纳入。如果你手上的模板还是显式 `use` 列表，
+   把 `use` 换成 `include-all-providers: true`，或者把第二个 provider 加进 `use`。
+
+   想单独强制某个机场，加 per-airport 的 `url-test` 组。不要用裸的
+   `select` 组：它会默认选 provider 的第一个节点，可能是官网/公告或死节点。
+
+   ```yaml
+   - name: 一元机场
+     type: url-test
+     use: [${PROVIDER_NAME}]
+     url: https://www.gstatic.com/generate_204
+     interval: 180
+     tolerance: 100
+     lazy: false
+   - name: 另一机场
+     type: url-test
+     use: [${PROVIDER_NAME_2}]
+     url: https://www.gstatic.com/generate_204
+     interval: 180
+     tolerance: 100
+     lazy: false
+   ```
+
+   需要手动选节点的话，用 `select` 组 + 一个 `url-test` 子组，把子组放在
+   `proxies` 第一位，并让子组 `lazy: false`。最后把 per-airport 组名加到主入口组的
+   `proxies` 列表里，才能从主入口选到它。
+
+4. 应用并检查两个 provider：
+
+   ```sh
+   . /etc/ap-relay.conf
+   sudo mihomo-apply.sh --dry-run
+   sudo mihomo-apply.sh
+   sudo mihomo-ctl.sh refresh "$PROVIDER_NAME"
+   sudo mihomo-ctl.sh refresh "${PROVIDER_NAME_2:-provider_b}"
+   ```
+
+模板还带一个 `📌 固定节点` select 组，使用 `include-all-providers`。在 UI 里选它并点某个节点
+即可固定；`profile.store-selected: true` 会让选择在重启后保留。
+
+校验脚本会逐个检查所有 provider，不只检查第一个。混合组用
+`include-all-providers` 把各家的节点放进同一个池子；想按地区筛就用组上的 `filter`，
+节点重名就用 `override.additional-prefix` 区分。
+
 geo 数据放本地，避免首次启动时联网拉取（`geo-auto-update` 也需要目录里先有一个 geo 文件）：
 
 ```sh

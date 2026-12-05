@@ -104,6 +104,85 @@ Notes:
 - After editing `/etc/ap-relay.conf`, rerun `mihomo-apply.sh`. Do not edit the
   generated file.
 
+### Multiple subscriptions (optional)
+
+The template ships with one active provider and a commented second provider.
+To add another airport:
+
+1. Put the second URL in the root-only local file:
+
+   ```sh
+   sudo tee -a /etc/ap-relay.local.conf >/dev/null <<'EOF'
+   SUB_URL_2='https://example.com/link/CHANGE_ME_2?clash=1'
+   EOF
+   ```
+
+2. Uncomment the provider lines between `# >>> optional second provider` and
+   `# <<< optional second provider` in the installed template
+   (`/usr/local/share/ap-relay/mihomo.config.yaml`). Remove only the leading
+   `#` from the provider lines and keep the two marker lines commented. It already sets
+   `proxy: DIRECT` and an `additional-prefix`, so the second airport's nodes
+   are distinguishable and fetching the subscription does not depend on the
+   first airport. After uncommenting, keep two spaces before the provider name
+   and four spaces before its fields. The name comes from `PROVIDER_NAME_2`
+   (default `provider_b`); uncomment or set it in `/etc/ap-relay.conf` to use a
+   different name. Provider names should use ASCII letters/digits/`._-`.
+
+3. Pooled groups in the template already use:
+
+   ```yaml
+   include-all-providers: true
+   ```
+
+   so the new provider is included automatically. If your installed template
+   still lists providers explicitly, replace the `use` line with
+   `include-all-providers: true`, or add the second provider to `use`.
+
+   If you want to force one airport, add a per-airport `url-test` group. Do not
+   use a plain `select` group here: it defaults to the provider's first node,
+   which may be an info/advertisement or dead node.
+
+   ```yaml
+   - name: 一元机场
+     type: url-test
+     use: [${PROVIDER_NAME}]
+     url: https://www.gstatic.com/generate_204
+     interval: 180
+     tolerance: 100
+     lazy: false
+   - name: 另一机场
+     type: url-test
+     use: [${PROVIDER_NAME_2}]
+     url: https://www.gstatic.com/generate_204
+     interval: 180
+     tolerance: 100
+     lazy: false
+   ```
+
+   If you need manual node selection, use a `select` group with a `url-test`
+   subgroup as its first `proxies` entry, and make that subgroup `lazy: false`.
+   Add the per-airport group name to the manual-entry group's `proxies` list so
+   it is selectable from the main entry.
+
+4. Apply and check both:
+
+   ```sh
+   . /etc/ap-relay.conf
+   sudo mihomo-apply.sh --dry-run
+   sudo mihomo-apply.sh
+   sudo mihomo-ctl.sh refresh "$PROVIDER_NAME"
+   sudo mihomo-ctl.sh refresh "${PROVIDER_NAME_2:-provider_b}"
+   ```
+
+The template also includes a `📌 固定节点` select group with
+`include-all-providers: true`. Pick it in the UI and click a node to pin it;
+`profile.store-selected: true` keeps the choice across restarts.
+
+The verifier checks every provider, not just the first one. Nodes from all
+providers are pooled by `include-all-providers`; use `filter` on a group to
+select a region, and `override.additional-prefix` to keep duplicate node names
+apart.
+
 Keep geo data local so startup does not need to download it (and so
 `geo-auto-update` has a file to register against):
 

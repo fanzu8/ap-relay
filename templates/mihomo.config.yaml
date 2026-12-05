@@ -105,14 +105,37 @@ proxy-providers:
     url: "${SUB_URL}"
     interval: ${SUB_INTERVAL}
     path: ./providers/${PROVIDER_NAME}.yaml
+    # 订阅拉取直连，避免旧机场已挂时新订阅拉不下来
+    proxy: DIRECT
     header:
       User-Agent:
         - "${SUB_UA}"
-    exclude-filter: '${EXCLUDE_FILTER}'
     health-check:
       enable: true
       url: https://www.gstatic.com/generate_204
       interval: ${HEALTH_CHECK_INTERVAL}
+
+# 可选第二个订阅：取消下面 provider 行的注释（只去掉 provider 行行首的 #，
+# 保留 # >>> / # <<< 标记），并把 SUB_URL_2 写进 *.local.conf。
+# 混合组已经用 include-all-providers，会自动包含它；per-airport 组再用 use。
+# 两家机场节点重名时，用 override.additional-prefix 区分。
+# >>> optional second provider
+#  ${PROVIDER_NAME_2}:
+#    type: http
+#    url: "${SUB_URL_2}"
+#    interval: ${SUB_INTERVAL_2}
+#    path: ./providers/${PROVIDER_NAME_2}.yaml
+#    proxy: DIRECT
+#    override:
+#      additional-prefix: "${PROVIDER_NAME_2} | "
+#    header:
+#      User-Agent:
+#        - "${SUB_UA_2}"
+#    health-check:
+#      enable: true
+#      url: https://www.gstatic.com/generate_204
+#      interval: ${HEALTH_CHECK_INTERVAL_2}
+# <<< optional second provider
 # <<< providers <<<
 
 # ============ 分组 ============
@@ -121,17 +144,20 @@ proxy-providers:
 proxy-groups:
   - name: 桔子云
     type: select
-    proxies: ['♻️ 自动', '🇭🇰 香港', '🇯🇵 日本', '🇸🇬 新加坡', '🇹🇼 台湾', '🔯 故障转移', DIRECT]
+    proxies: ['♻️ 自动', '🇭🇰 香港', '🇯🇵 日本', '🇸🇬 新加坡', '🇹🇼 台湾', '🔯 故障转移', '📌 固定节点', DIRECT]
+  - name: 📌 固定节点
+    type: select
+    include-all-providers: true
   - name: ♻️ 自动
     type: url-test
-    use: [${PROVIDER_NAME}]
+    include-all-providers: true
     url: https://www.gstatic.com/generate_204
     interval: 180
     tolerance: 100
     lazy: true
   - name: 🇭🇰 香港
     type: url-test
-    use: [${PROVIDER_NAME}]
+    include-all-providers: true
     filter: '(?i)香港|HK|Hong'
     url: https://www.gstatic.com/generate_204
     interval: 180
@@ -139,7 +165,7 @@ proxy-groups:
     lazy: true
   - name: 🇯🇵 日本
     type: url-test
-    use: [${PROVIDER_NAME}]
+    include-all-providers: true
     filter: '(?i)日本|JP|Japan|东京|大阪'
     url: https://www.gstatic.com/generate_204
     interval: 180
@@ -147,7 +173,7 @@ proxy-groups:
     lazy: true
   - name: 🇸🇬 新加坡
     type: url-test
-    use: [${PROVIDER_NAME}]
+    include-all-providers: true
     filter: '(?i)新加坡|SG|Singapore'
     url: https://www.gstatic.com/generate_204
     interval: 180
@@ -155,7 +181,7 @@ proxy-groups:
     lazy: true
   - name: 🇹🇼 台湾
     type: url-test
-    use: [${PROVIDER_NAME}]
+    include-all-providers: true
     filter: '(?i)台湾|台灣|TW|Taiwan'
     url: https://www.gstatic.com/generate_204
     interval: 180
@@ -163,7 +189,7 @@ proxy-groups:
     lazy: true
   - name: 🔯 故障转移
     type: url-test
-    use: [${PROVIDER_NAME}]
+    include-all-providers: true
     url: https://www.gstatic.com/generate_204
     interval: 180
     tolerance: 100

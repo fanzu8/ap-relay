@@ -32,7 +32,7 @@
 #   1. 没有残留占位符（@@NAME@@ 或 ${NAME}）
 #   2. mihomo -t 语法校验通过
 #   3. secret 非空
-#   4. provider 必须是 type: http，且有 url 与正整数 interval
+#   4. 每个 provider 必须是 type: http，且有 url 与正整数 interval
 #   5. 分组与规则条数合理（分组 >= 1，规则 >= 1000）
 #   6. mixed-port 存在且与 GLOBAL_PORT 一致
 #
@@ -197,36 +197,48 @@ check_secret() {
 	fi
 }
 
-# 4. provider：只认 type: http（内核自己定时拉取）。
+# 4. provider：逐个检查，全部只认 type: http（内核自己定时拉取）。
 #    type: file 意味着订阅靠外部脚本更新，和统一方案不符。
 check_provider() {
-	prov=$(awk '/^proxy-providers:/ { p = 1 } /^proxy-groups:/ { p = 0 } p' "$cfg")
-	ptype=$(printf '%s\n' "$prov" | awk '/^    type:/ { print $2; exit }')
-	purl=$(printf '%s\n' "$prov" | awk '/^    url:/ { print $2; exit }' | tr -d '"')
-	pint=$(printf '%s\n' "$prov" | awk '/^    interval:/ { print $2; exit }')
+	prov=$(awk '/^proxy-providers:/ { p = 1; next } /^proxy-groups:/ { p = 0 } p' "$cfg")
+	names=$(printf '%s\n' "$prov" | awk '/^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { sub(/^  /, ""); sub(/:.*/, ""); print }')
+	if [ -z "$names" ]; then
+		bad "没解析到 provider"
+		return 0
+	fi
+	for n in $names; do
+		block=$(printf '%s\n' "$prov" | awk -v n="$n" '
+			$0 == "  " n ":" { f = 1; next }
+			f && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { exit }
+			f { print }
+		')
+		ptype=$(printf '%s\n' "$block" | awk '/^    type:/ { print $2; exit }')
+		purl=$(printf '%s\n' "$block" | awk '/^    url:/ { print $2; exit }' | tr -d '"')
+		pint=$(printf '%s\n' "$block" | awk '/^    interval:/ { print $2; exit }')
 
-	case "$ptype" in
-		http)	ok "provider 为 type: http（内核定时拉取）" ;;
-		file)	bad "provider 是 type: file：不会自动更新，需外部脚本" ;;
-		'')	bad "没解析到 provider 的 type" ;;
-		*)	bad "provider type 未知: $ptype" ;;
-	esac
+		case "$ptype" in
+			http)	ok "[$n] provider 为 type: http（内核定时拉取）" ;;
+			file)	bad "[$n] provider 是 type: file：不会自动更新，需外部脚本" ;;
+			'')	bad "[$n] 没解析到 provider 的 type" ;;
+			*)	bad "[$n] provider type 未知: $ptype" ;;
+		esac
 
-	case "$purl" in
-		http://*|https://*) ok "provider url 已填写（不打印内容）" ;;
-		*) bad "provider url 为空或不是 http(s)" ;;
-	esac
+		case "$purl" in
+			http://*|https://*) ok "[$n] provider url 已填写（不打印内容）" ;;
+			*) bad "[$n] provider url 为空或不是 http(s)" ;;
+		esac
 
-	case "$pint" in
-		''|*[!0-9]*) bad "provider interval 不是整数秒: ${pint:-<空>}" ;;
-		*)
-			if [ "$pint" -gt 0 ]; then
-				ok "provider interval = ${pint}s"
-			else
-				bad "provider interval 为 0（等于不自动更新）"
-			fi
-			;;
-	esac
+		case "$pint" in
+			''|*[!0-9]*) bad "[$n] provider interval 不是整数秒: ${pint:-<空>}" ;;
+			*)
+				if [ "$pint" -gt 0 ]; then
+					ok "[$n] provider interval = ${pint}s"
+				else
+					bad "[$n] provider interval 为 0（等于不自动更新）"
+				fi
+				;;
+		esac
+	done
 }
 
 # 5. 结构：分组和规则都在才算完整；规则少于 1000 条基本是解析/拆分出错。

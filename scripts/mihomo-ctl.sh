@@ -195,7 +195,7 @@ do_refresh() {
 	esac
 
 	# ---- 3. 顺带看一眼缓存文件（path 相对数据目录） -----------------------
-	p=$(awk '/^    path:/ { print $2; exit }' "$cfg" | tr -d '"')
+	p=$(awk -v n="$name" '$0 == "  " n ":" { f = 1; next } f && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { exit } f && /^    path:/ { print $2; exit }' "$cfg" | tr -d '"')
 	if [ -n "$p" ]; then
 		case "$p" in
 			/*) f=$p ;;

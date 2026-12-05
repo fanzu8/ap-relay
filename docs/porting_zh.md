@@ -67,9 +67,11 @@ systemctl is-active firewalld ufw nftables
 | `TUN_ENABLE` / `TUN_STACK` / `TUN_AUTO_DETECT_INTERFACE` | 该平台是否走 TUN |
 | `SNIFFER_OVERRIDE_DESTINATION` / `SNIFFER_HTTP_PORTS` | redirect 为 true，TUN 为 false |
 | `GEO_AUTO_UPDATE` / `GEO_UPDATE_INTERVAL` | geo 自动更新开关与间隔（小时） |
-| `PROVIDER_NAME` / `SUB_UA` / `SUB_INTERVAL` | 订阅 provider 的名字、UA、拉取间隔 |
-| `EXCLUDE_FILTER` / `HEALTH_CHECK_INTERVAL` | 节点排除正则与测速间隔 |
-| `SECRET` / `SUB_URL` | **凭据，放本机 `.local.conf`，不进仓库** |
+| `PROVIDER_NAME` / `SUB_UA` / `SUB_INTERVAL` | 订阅 provider 的名字（`[A-Za-z0-9_.-]`）、UA、拉取间隔 |
+| `PROVIDER_NAME_2` / `SUB_UA_2` / `SUB_INTERVAL_2` | 可选的第二个 provider；名字规则相同；设置 `SUB_URL_2` 后生效 |
+| `HEALTH_CHECK_INTERVAL` | 节点测速间隔 |
+| `HEALTH_CHECK_INTERVAL_2` | 可选第二个 provider 的测速间隔 |
+| `SECRET` / `SUB_URL` / `SUB_URL_2` | **凭据，放本机 `.local.conf`，不进仓库** |
 
 mihomo / nft 模板里的占位符不再需要手工改：
 
@@ -84,7 +86,7 @@ sudo mihomo-apply.sh               # 渲染 + 校验 + 备份 + 重启
 
 模板中的 `${GLOBAL_PORT}`、`${UI_PORT}`、`${DNS_PORT}`、`${DNS_STD_PORT}`、
 `${DHCP_PORT}`、`${QUIC_PORT}`、`${AP_IF}`、`${TUN_DEV}` 等变量都来自
-`/etc/ap-relay.conf`；`SECRET` / `SUB_URL` 来自 `/etc/ap-relay.local.conf`。
+`/etc/ap-relay.conf`；`SECRET` / `SUB_URL` / `SUB_URL_2` 来自 `/etc/ap-relay.local.conf`。
 改配置后重新渲染即可，不需要全局搜索替换。
 
 ## 接口名会变吗

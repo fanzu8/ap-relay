@@ -22,7 +22,7 @@
 
 ```sh
 grep -c '^proxy-providers' config.gen.yaml    # 订阅里通常没有这一段
-grep -c '^  - ' providers/juzi.yaml       # 节点数（本项目是 48，排除后 44）
+grep -c '^  - ' providers/juzi.yaml       # 节点数（本项目是 48）
 ```
 
 ---
@@ -149,7 +149,6 @@ proxy-providers:
     header:
       User-Agent:
         - "clash-verge/v2.0.0"
-    exclude-filter: '(?i)回家页|查看公告'
     health-check:
       enable: true
       url: https://www.gstatic.com/generate_204
@@ -159,7 +158,7 @@ proxy-providers:
 要点：
 
 - `header` 的值是**数组**（`map[string][]string`）。不带 UA 时该机场直接拒绝，浏览器 UA 和 `clash-verge/v2.0.0` 都能用；统一用后者只为两份配置逐字节一致。
-- 订阅返回的是**整份 config**（含 groups/rules），provider 解析时只取 `proxies`，实测没问题（48 条解析、排除后 44 条）。
+- 订阅返回的是**整份 config**（含 groups/rules），provider 解析时只取 `proxies`，实测没问题（48 条解析）。
 - 是否带 `&meta=1` 实测返回内容相同（只差几百字节），统一去掉。
 - 首次下载前若 `path` 已有旧文件，mihomo 会先用旧文件，再按文件 mtime + `interval` 决定何时拉新的。
 - 想立刻拉一次：`mihomo-ctl.sh refresh`，或

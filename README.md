@@ -126,7 +126,7 @@ do not each repeat those constants.
 1. Install dependencies (mihomo / hostapd / dnsmasq / nftables).
 2. Copy `scripts/*.sh` to `/usr/local/bin` and `templates/ap-relay.conf` to `/etc/`.
 3. Edit `/etc/ap-relay.conf` and `/etc/ap-hotspot.conf` for your environment.
-4. Put `SECRET` and `SUB_URL` in `/etc/ap-relay.local.conf` (mode 600).
+4. Put `SECRET` and `SUB_URL` (plus optional `SUB_URL_2`) in `/etc/ap-relay.local.conf` (mode 600).
 5. Preview with `mihomo-apply.sh --dry-run`, then apply with `mihomo-apply.sh`.
 6. `systemctl enable --now ap-hostapd ap-dnsmasq ap-mihomo ap-firewall`.
 
@@ -145,11 +145,15 @@ verification commands.
 
 - `proxy-providers` uses `type: http`: the mihomo core downloads the
   subscription itself every `SUB_INTERVAL` (default 6h) — no cron, no external
-  update script.
+  update script. A second airport is optional: set `SUB_URL_2` and uncomment the
+  optional provider block. Pooled auto/region/fallback groups use
+  `include-all-providers: true`, so they include it automatically; per-airport
+  groups use an explicit `use`. `mihomo-config.sh` validates every provider, and
+  `mihomo-ctl.sh refresh <name>` refreshes one by name.
 - `GEO_AUTO_UPDATE=true` / `GEO_UPDATE_INTERVAL=2160` (90 days) keeps geo data
   fresh. At least one geo file (e.g. `geoip.metadb`) must already exist in the
   data dir, otherwise the updater is never registered.
-- `SUB_URL` and `SECRET` live only on the device: phone
+- `SUB_URL` / `SUB_URL_2` and `SECRET` live only on the device: phone
   `/etc/ap-relay.local.conf`, router `/etc/storage/mihomo.local.conf` (mode 600).
   The repo, templates and platform variable files contain no real values.
 - Refresh now: `mihomo-ctl.sh refresh`; rules/groups only: `mihomo-ctl.sh reload`;

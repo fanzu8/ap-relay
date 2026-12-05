@@ -119,7 +119,7 @@ Padavan 另有一层平台环境 `platforms/padavan/scripts/mihomo-env.sh`
 1. 装依赖（mihomo / hostapd / dnsmasq / nftables）
 2. 把 `scripts/*.sh` 复制到 `/usr/local/bin`，`templates/ap-relay.conf` 复制到 `/etc/`
 3. 按你的环境改 `/etc/ap-relay.conf` 和 `/etc/ap-hotspot.conf`
-4. 在 `/etc/ap-relay.local.conf` 写入 `SECRET` 与 `SUB_URL`（权限 600）
+4. 在 `/etc/ap-relay.local.conf` 写入 `SECRET` 与 `SUB_URL`（可选 `SUB_URL_2`，权限 600）
 5. 用 `mihomo-apply.sh --dry-run` 预览渲染结果，确认后 `mihomo-apply.sh` 生效
 6. `systemctl enable --now ap-hostapd ap-dnsmasq ap-mihomo ap-firewall`
 
@@ -144,10 +144,13 @@ Padavan 另有一层平台环境 `platforms/padavan/scripts/mihomo-env.sh`
 ## 订阅与 geo 自动更新
 
 - `proxy-providers` 用 `type: http`：mihomo 内核按 `SUB_INTERVAL`（默认 6h）自己拉订阅，
-  不需要 cron，也不需要外部更新脚本。
+  不需要 cron，也不需要外部更新脚本。第二个机场是可选的：设置 `SUB_URL_2` 并取消模板里
+  第二个 provider 块的注释即可；混合组用 `include-all-providers: true` 自动纳入它，
+  per-airport 组再用显式 `use`。`mihomo-config.sh` 会逐个校验所有 provider，
+  `mihomo-ctl.sh refresh <名字>` 可以单独刷新其中一个。
 - `GEO_AUTO_UPDATE=true` / `GEO_UPDATE_INTERVAL=2160`（90 天）让 geo 库自动更新。
   前提是部署目录里至少已有一个 geo 文件（如 `geoip.metadb`），否则定时器不会注册。
-- `SUB_URL` 与 `SECRET` 只写在设备本机：手机 `/etc/ap-relay.local.conf`，
+- `SUB_URL` / `SUB_URL_2` 与 `SECRET` 只写在设备本机：手机 `/etc/ap-relay.local.conf`，
   路由器 `/etc/storage/mihomo.local.conf`（权限 600）。仓库、模板、平台变量文件里都没有真实值。
 - 想立刻拉一次订阅：`mihomo-ctl.sh refresh`；只改规则/分组：`mihomo-ctl.sh reload`；
   改了变量或启用项：`mihomo-apply.sh`（会重启并等待端口）。

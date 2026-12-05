@@ -68,9 +68,11 @@ Everything is centralized in `/etc/ap-relay.conf` (template:
 | `TUN_ENABLE` / `TUN_STACK` / `TUN_AUTO_DETECT_INTERFACE` | Whether this platform uses TUN |
 | `SNIFFER_OVERRIDE_DESTINATION` / `SNIFFER_HTTP_PORTS` | true in redirect mode, false for TUN |
 | `GEO_AUTO_UPDATE` / `GEO_UPDATE_INTERVAL` | geo auto-update toggle and interval (hours) |
-| `PROVIDER_NAME` / `SUB_UA` / `SUB_INTERVAL` | Subscription provider name, UA, refresh interval |
-| `EXCLUDE_FILTER` / `HEALTH_CHECK_INTERVAL` | Node exclusion regex and health-check interval |
-| `SECRET` / `SUB_URL` | **Credentials: keep in the local `.local.conf`, never in the repo** |
+| `PROVIDER_NAME` / `SUB_UA` / `SUB_INTERVAL` | Subscription provider name (`[A-Za-z0-9_.-]`), UA, refresh interval |
+| `PROVIDER_NAME_2` / `SUB_UA_2` / `SUB_INTERVAL_2` | Optional second provider; same name rules; `SUB_URL_2` enables it |
+| `HEALTH_CHECK_INTERVAL` | Node health-check interval |
+| `HEALTH_CHECK_INTERVAL_2` | Optional second provider's health-check interval |
+| `SECRET` / `SUB_URL` / `SUB_URL_2` | **Credentials: keep in the local `.local.conf`, never in the repo** |
 
 The mihomo / nft template placeholders no longer need to be edited by hand:
 
@@ -86,7 +88,7 @@ sudo mihomo-apply.sh               # render + verify + backup + restart
 
 The `${GLOBAL_PORT}`, `${UI_PORT}`, `${DNS_PORT}`, `${DNS_STD_PORT}`,
 `${DHCP_PORT}`, `${QUIC_PORT}`, `${AP_IF}`, `${TUN_DEV}`, etc. placeholders all
-come from `/etc/ap-relay.conf`; `SECRET` / `SUB_URL` come from
+come from `/etc/ap-relay.conf`; `SECRET` / `SUB_URL` / `SUB_URL_2` come from
 `/etc/ap-relay.local.conf`. Re-render after changing the config; no global
 search-and-replace is needed.
 

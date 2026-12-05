@@ -7,7 +7,7 @@
 # 载入顺序（后面的覆盖前面的）：
 #   1. 本文件里的保守默认值（保证缺项也能渲染）
 #   2. 平台配置（手机 /etc/ap-relay.conf，路由器 /etc/storage/mihomo.conf）
-#   3. 私有配置（* .local.conf，只放 SECRET / SUB_URL）
+#   3. 私有配置（* .local.conf，只放 SECRET / SUB_URL / SUB_URL_2）
 #
 # 用法（被其它脚本 source，不要直接执行）：
 #   MIHOMO_PLATFORM_CONF=/path/platform.conf \
@@ -23,7 +23,7 @@
 #   手机   : /etc/ap-relay.conf        → /etc/ap-relay.local.conf
 #   路由器 : /etc/storage/mihomo.conf  → /etc/storage/mihomo.local.conf
 #
-# 凭据约束：SECRET 与 SUB_URL 只允许出现在 .local.conf（权限 600），
+# 凭据约束：SECRET、SUB_URL、SUB_URL_2 只允许出现在 .local.conf（权限 600），
 # 仓库、模板、平台配置里一律不写真实值。
 #
 # 工具约束（两台设备都缺一不可的才算数）：
@@ -102,13 +102,20 @@ GEO_AUTO_UPDATE=${GEO_AUTO_UPDATE:-true}
 GEO_UPDATE_INTERVAL=${GEO_UPDATE_INTERVAL:-2160}   # 单位：小时（90 天）
 
 # ---- 8. 订阅 provider -----------------------------------------------------
-# SUB_URL 是凭据，必须在私有配置里；这里只给空默认值。
+# SUB_URL / SUB_URL_2 是凭据，必须在私有配置里；这里只给空默认值。
+# 第二个 provider 是可选的：模板里对应块默认是注释；取消注释并设置
+# SUB_URL_2 后，mihomo-config.sh 会把它一起校验。
+# provider 名字建议只用 [A-Za-z0-9_.-]；mihomo-ctl.sh / verify 按这个格式解析。
 PROVIDER_NAME=${PROVIDER_NAME:-juzi}
+PROVIDER_NAME_2=${PROVIDER_NAME_2:-provider_b}
 SUB_URL=${SUB_URL:-}
+SUB_URL_2=${SUB_URL_2:-}
 SUB_UA=${SUB_UA:-clash-verge/v2.0.0}
+SUB_UA_2=${SUB_UA_2:-$SUB_UA}
 SUB_INTERVAL=${SUB_INTERVAL:-21600}      # 秒；21600 = 6 小时
-EXCLUDE_FILTER=${EXCLUDE_FILTER:-'(?i)回家页|查看公告'}
+SUB_INTERVAL_2=${SUB_INTERVAL_2:-$SUB_INTERVAL}
 HEALTH_CHECK_INTERVAL=${HEALTH_CHECK_INTERVAL:-180}
+HEALTH_CHECK_INTERVAL_2=${HEALTH_CHECK_INTERVAL_2:-$HEALTH_CHECK_INTERVAL}
 SECRET=${SECRET:-}
 
 # ---- 9. 渲染变量清单 ------------------------------------------------------
@@ -118,5 +125,6 @@ MIHOMO_VAR_LIST="GLOBAL_PORT UI_PORT UI_BIND ALLOW_LAN BIND_ADDRESS LOG_LEVEL
 REDIR_LINE DNS_PORT DNS_LISTEN PROXY_SERVER_NS SNIFFER_OVERRIDE_DESTINATION
 SNIFFER_HTTP_PORTS HTTP_PORT HTTP_ALT_START HTTP_ALT_END TLS_PORT TLS_ALT_PORT
 TUN_DEV TUN_ENABLE TUN_STACK TUN_AUTO_DETECT_INTERFACE GEO_AUTO_UPDATE
-GEO_UPDATE_INTERVAL PROVIDER_NAME SUB_URL SUB_UA SUB_INTERVAL EXCLUDE_FILTER
-HEALTH_CHECK_INTERVAL SECRET"
+GEO_UPDATE_INTERVAL PROVIDER_NAME SUB_URL SUB_UA SUB_INTERVAL
+HEALTH_CHECK_INTERVAL PROVIDER_NAME_2 SUB_URL_2 SUB_UA_2 SUB_INTERVAL_2
+HEALTH_CHECK_INTERVAL_2 SECRET"
